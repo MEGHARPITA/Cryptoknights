@@ -1,5 +1,5 @@
 from flask import Blueprint
-from backend.app.controllers.logs_controller import fetch_audit_logs
+from app.controllers.logs_controller import fetch_audit_logs
 
 logs_bp = Blueprint("logs", __name__)
 

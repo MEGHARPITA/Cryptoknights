@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import api from "../api";
+import api from "../services/api";
 
 export default function ReceiverDashboard() {
   const [assignedShares, setAssignedShares] = useState([]);
@@ -8,39 +8,104 @@ export default function ReceiverDashboard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    // TODO: Fetch shares assigned to this receiver
-    // fetchAssignedShares();
-  }, []);
+ const fetchAssignedShares = async () => {
+  try {
+    const response = await api.get("/shares/assigned");
 
-  const handleDownload = (shareId) => {
-    // TODO: Trigger share file download from /shares/download/:id
-    // This returns the decrypted noise-based share as a PNG
-  };
+    console.log(response.data);
 
-  const handleSubmitShare = async (e) => {
+    setAssignedShares(response.data);
+  } catch (err) {
+    console.log(err);
+  }
+};
+
+useEffect(() => {
+  fetchAssignedShares();
+}, []);
+
+ const handleDownload = async (shareId) => {
+
+  try {
+
+    const response = await api.get(
+      `/shares/download/${shareId}`,
+      {
+        responseType: "blob",
+      }
+    );
+
+    const url = window.URL.createObjectURL(
+      new Blob([response.data])
+    );
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.setAttribute(
+      "download",
+      "share.png"
+    );
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    link.remove();
+
+  } catch (err) {
+
+    alert("Download failed.");
+
+    console.log(err);
+
+  }
+
+};
+
+ const handleSubmitShare = async (e) => {
     e.preventDefault();
-    if (!selectedFile || !activeShareId) return setError("Please select a file to submit.");
+
+    if (!selectedFile || !activeShareId) {
+        return setError("Please select a file to submit.");
+    }
+
     setError("");
     setLoading(true);
 
     try {
-      const formData = new FormData();
-      formData.append("share_image", selectedFile);
+        const formData = new FormData();
 
-      // TODO: Submit share back to system
-      // await api.post(`/shares/submit/${activeShareId}`, formData, {
-      //   headers: { "Content-Type": "multipart/form-data" }
-      // });
-      // Reset form and refetch
-      console.log("Submitting share back for shareId:", activeShareId);
+        formData.append("share_image", selectedFile);
+
+        const response = await api.post(
+            `/shares/submit/${activeShareId}`,
+            formData,
+            {
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                },
+            }
+        );
+
+        alert(response.data.message);
+
+        setSelectedFile(null);
+        setActiveShareId(null);
+
+        fetchAssignedShares();
+
     } catch (err) {
-      setError(err.response?.data?.message || "Verification failed. Hash mismatch or invalid upload.");
-    } finally {
-      setLoading(false);
-    }
-  };
+        setError(
+            err.response?.data?.message ||
+            "Verification failed."
+        );
 
+    } finally {
+        setLoading(false);
+    }
+};
   return (
     <div className="min-h-screen bg-slate-900 text-white p-8">
       <header className="mb-8 flex justify-between items-center border-b border-slate-800 pb-4">
@@ -62,7 +127,50 @@ export default function ReceiverDashboard() {
         {/* Table/List of Assigned Shares */}
         <section className="lg:col-span-2 bg-slate-800 border border-slate-700 rounded-2xl p-6">
           <h2 className="text-xl font-bold mb-4">Your Assigned Shares</h2>
-          {/* TODO: Display list of shares: imageId, x coordinate, status, download/submit buttons */}
+         {assignedShares.length === 0 ? (
+  <div className="text-slate-400 text-center py-10">
+    No shares assigned yet.
+  </div>
+) : (
+  <div className="space-y-4">
+    {assignedShares.map((share) => (
+      <div
+        key={share.id}
+        className="bg-slate-700 rounded-lg p-4 flex justify-between items-center"
+      >
+        <div>
+          <p className="font-semibold">
+            Image ID: {share.imageId}
+          </p>
+
+          <p className="text-sm text-slate-300">
+            X Coordinate: {share.xCoordinate}
+          </p>
+
+          <p className="text-sm text-slate-400">
+            Status: {share.status}
+          </p>
+        </div>
+
+        <div className="flex gap-2">
+          <button
+            onClick={() => handleDownload(share.id)}
+            className="bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg"
+          >
+            Download
+          </button>
+
+          <button
+            onClick={() => setActiveShareId(share.id)}
+            className="bg-indigo-600 hover:bg-indigo-700 px-3 py-2 rounded-lg"
+          >
+            Submit
+          </button>
+        </div>
+      </div>
+    ))}
+  </div>
+)}
         </section>
 
         {/* Share Submission Portal */}
@@ -72,7 +180,24 @@ export default function ReceiverDashboard() {
           {activeShareId ? (
             <form onSubmit={handleSubmitShare} className="space-y-4">
               {/* File upload input and submit buttons */}
-              {/* TODO: Add input code */}
+             <div>
+  <label className="block mb-2 font-medium">
+    Upload Your Share Image
+  </label>
+
+  <input
+    type="file"
+    accept="image/*"
+    onChange={(e) => setSelectedFile(e.target.files[0])}
+    className="w-full bg-slate-700 rounded-lg p-2"
+  />
+</div>
+
+<div className="bg-slate-700 rounded-lg p-3 text-sm">
+  <p>
+    <strong>Selected Share ID:</strong> {activeShareId}
+  </p>
+</div>
               <button
                 type="submit"
                 disabled={loading}

@@ -39,10 +39,20 @@ const RootResolver = () => {
 };
 
 export const routes = [
-  {
-    path: '/',
-    element: <RootResolver />
-  },
+ {
+  path: '/',
+  element: (
+    <Suspense fallback={<LoadingFallback />}>
+      <CreatorLayout />
+    </Suspense>
+  ),
+  children: [
+    {
+      index: true,
+      element: <AdminLogs />
+    }
+  ]
+},
   {
     path: '/login',
     element: (

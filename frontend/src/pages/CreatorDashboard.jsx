@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import api from "../api";
+import api from "../services/api";
 
 export default function CreatorDashboard() {
   const [images, setImages] = useState([]);
@@ -10,14 +10,45 @@ export default function CreatorDashboard() {
   const [assignments, setAssignments] = useState({}); // Mapping from share index to receiver userId
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // Temporary mock data until backend is ready
 
-  useEffect(() => {
-    // TODO: Fetch existing uploaded images and list of receivers
-    // fetchImages();
-    // fetchReceivers();
-  }, []);
+const fetchImages = async () => {
 
-  const handleUpload = async (e) => {
+  console.log("fetchImages called");
+
+  try {
+    const response = await api.get("/shares/creator-images");
+
+    console.log(response.data);
+
+    setImages(response.data);
+  } catch (err) {
+    console.log(err);
+  }
+};
+
+useEffect(() => {
+
+  fetchImages();
+  fetchReceivers();
+
+}, []);
+
+
+const fetchReceivers = async () => {
+  try {
+    const response = await api.get("/auth/receivers");
+
+    console.log("Receivers:", response.data);
+
+    setReceivers(response.data);
+  } catch (err) {
+    console.log(err);
+  }
+};
+
+const handleUpload = async (e) => {
+    alert("handleUpload started");
     e.preventDefault();
     if (!selectedFile) return setError("Please select an image file.");
     setError("");
@@ -30,11 +61,20 @@ export default function CreatorDashboard() {
       formData.append("k", k);
       formData.append("assignments", JSON.stringify(assignments));
 
-      // TODO: Submit upload API request
-      // await api.post("/shares/upload", formData, {
-      //   headers: { "Content-Type": "multipart/form-data" }
-      // });
-      // Reset form and fetch updated lists
+      alert("About to send API request");
+
+     const response = await api.post(
+    "/shares/upload",
+    formData,
+    {
+        headers: {
+            "Content-Type": "multipart/form-data",
+        },
+    }
+);
+
+      alert(response.data.message);
+      await fetchImages();
       console.log("Submit upload:", { n, k, assignments });
     } catch (err) {
       setError(err.response?.data?.message || "Upload failed.");
@@ -44,14 +84,44 @@ export default function CreatorDashboard() {
   };
 
   const handleReconstruct = async (imageId) => {
+
     try {
-      // TODO: Trigger manual reconstruction
-      // await api.post(`/shares/reconstruct/${imageId}`);
-      // Refresh list
+
+        const response = await api.get(
+            `/shares/reconstruct/${imageId}`,
+            {
+                responseType: "blob",
+            }
+        );
+
+        const url = window.URL.createObjectURL(
+            new Blob([response.data])
+        );
+
+        const link = document.createElement("a");
+
+        link.href = url;
+
+        link.setAttribute(
+            "download",
+            "reconstructed_image.png"
+        );
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        link.remove();
+
     } catch (err) {
-      alert(err.response?.data?.message || "Reconstruction failed.");
+
+        alert(
+            err.response?.data?.message ||
+            "Reconstruction failed."
+        );
+
     }
-  };
+};
 
   return (
     <div className="min-h-screen bg-slate-900 text-white p-8">
@@ -76,8 +146,81 @@ export default function CreatorDashboard() {
           <h2 className="text-xl font-bold mb-4">Upload Secret Image</h2>
           {error && <div className="text-red-500 text-sm mb-4">{error}</div>}
           <form onSubmit={handleUpload} className="space-y-4">
-            {/* Image input, N slider, K slider, Receiver maps */}
-            {/* TODO: Add input code */}
+            <div>
+  <label className="block mb-2 font-medium">
+    Select Secret Image
+  </label>
+
+  <input
+    type="file"
+    accept="image/*"
+    onChange={(e) => setSelectedFile(e.target.files[0])}
+    className="w-full bg-slate-700 rounded-lg p-2"
+  />
+</div>
+
+<div>
+  <label className="block mb-2 font-medium">
+    Number of Shares (N)
+  </label>
+
+  <input
+    type="number"
+    value={n}
+    min="2"
+    max="10"
+    onChange={(e) => setN(e.target.value)}
+    className="w-full bg-slate-700 rounded-lg p-2"
+  />
+</div>
+
+<div>
+  <label className="block mb-2 font-medium">
+    Threshold (K)
+  </label>
+
+  <input
+    type="number"
+    value={k}
+    min="2"
+    max={n}
+    onChange={(e) => setK(e.target.value)}
+    className="w-full bg-slate-700 rounded-lg p-2"
+  />
+</div>
+
+<div>
+  <label className="block mb-2 font-medium">
+    Assign Receivers
+  </label>
+
+  {[...Array(Number(n))].map((_, index) => (
+    <div key={index} className="mb-3">
+      <label className="text-sm text-slate-300">
+        Share {index + 1}
+      </label>
+
+      <select
+        className="w-full bg-slate-700 rounded-lg p-2 mt-1"
+        value={assignments[index] || ""}
+        onChange={(e) =>
+          setAssignments({
+            ...assignments,
+            [index]: e.target.value,
+          })
+        }
+      >
+        <option value="">Select Receiver</option>
+
+        {receivers.map((receiver) => (
+          <option key={receiver.id} value={receiver.id}>
+            {receiver.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  ))}
+</div>
             <button
               type="submit"
               disabled={loading}
@@ -91,7 +234,34 @@ export default function CreatorDashboard() {
         {/* Tracks active secrets section */}
         <section className="lg:col-span-2 bg-slate-800 border border-slate-700 rounded-2xl p-6">
           <h2 className="text-xl font-bold mb-4">Active Secret Images</h2>
-          {/* TODO: Render list of images with shares status and reconstruct action */}
+          {images.length === 0 ? (
+  <div className="text-slate-400 text-center py-10">
+    No secret images uploaded yet.
+  </div>
+) : (
+  <div className="space-y-4">
+    {images.map((image) => (
+      <div
+        key={image.id}
+        className="bg-slate-700 rounded-lg p-4 flex justify-between items-center"
+      >
+        <div>
+          <p className="font-semibold">{image.filename}</p>
+          <p className="text-sm text-slate-400">
+            Status: {image.status}
+          </p>
+        </div>
+
+        <button
+          onClick={() => handleReconstruct(image.id)}
+          className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg"
+        >
+          Reconstruct
+        </button>
+      </div>
+    ))}
+  </div>
+)}
         </section>
       </div>
     </div>

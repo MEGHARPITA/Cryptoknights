@@ -1,26 +1,71 @@
 from flask import request, jsonify
-from backend.app.services.auth_service import AuthService, token_required, role_required
+from app.services.auth_service import AuthService, token_required, role_required
 import logging
 
 def register_user():
-    """
-    Handle HTTP request to register a new user.
-    """
-    # TODO: Implement request handling
-    # 1. Parse JSON body
-    # 2. Call AuthService.register(name, email, password, role)
-    # 3. Return response with suitable status code (201 Created)
-    return jsonify({"message": "Registration controller boilerplate"}), 501
+    data = request.get_json()
+
+    if not data:
+        return jsonify({
+            "message": "No data received."
+        }), 400
+
+    name = data.get("name")
+    email = data.get("email")
+    password = data.get("password")
+    role = data.get("role")
+
+    result = AuthService.register(
+        name,
+        email,
+        password,
+        role
+    )
+
+    if result["success"]:
+        return jsonify(result), 201
+
+    return jsonify(result), 400
 
 def login_user():
-    """
-    Handle HTTP request to login a user and issue JWT.
-    """
-    # TODO: Implement request handling
-    # 1. Parse JSON body
-    # 2. Call AuthService.login(email, password)
-    # 3. Return response containing token and user details
-    return jsonify({"message": "Login controller boilerplate"}), 501
+    data = request.get_json()
+
+    if not data:
+        return jsonify({
+            "message": "No data received."
+        }), 400
+
+    email = data.get("email")
+    password = data.get("password")
+
+    result = AuthService.login(email, password)
+
+    if result["success"]:
+        return jsonify(result), 200
+
+    return jsonify(result), 401
+
+from app.models.database import db
+
+def get_receivers():
+
+    receivers = list(
+        db.db["users"].find(
+            {
+                "role": "receiver"
+            }
+        )
+    )
+
+    result = []
+
+    for receiver in receivers:
+        result.append({
+            "id": str(receiver["_id"]),
+            "name": receiver["name"]
+        })
+
+    return jsonify(result), 200
 
 @token_required
 def get_profile(current_user):

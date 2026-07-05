@@ -11,22 +11,32 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
+ const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
     try {
-      // TODO: Implement registration API request
-      // await api.post("/auth/register", { name, email, password, role });
-      // navigate("/login");
-      console.log("Submit registration:", { name, email, password, role });
+        const response = await api.post("/auth/register", {
+            name,
+            email,
+            password,
+            role,
+        });
+
+        console.log(response.data);
+
+        alert("Registration Successful!");
+
+        navigate("/login");
     } catch (err) {
-      setError(err.response?.data?.message || "Registration failed. Try again.");
+        setError(
+            err.response?.data?.message || "Registration failed."
+        );
     } finally {
-      setLoading(false);
+        setLoading(false);
     }
-  };
+};
 
   return (
     <>
@@ -39,8 +49,65 @@ export default function Register() {
         </div>
       )}
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Name, Email, Password, and Role selection fields */}
-        {/* TODO: Add input elements */}
+        <div>
+  <label className="block text-sm font-medium text-slate-300 mb-2">
+    Full Name
+  </label>
+
+  <input
+    type="text"
+    placeholder="Enter your full name"
+    value={name}
+    onChange={(e) => setName(e.target.value)}
+    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+    required
+  />
+</div>
+
+<div>
+  <label className="block text-sm font-medium text-slate-300 mb-2">
+    Email
+  </label>
+
+  <input
+    type="email"
+    placeholder="Enter your email"
+    value={email}
+    onChange={(e) => setEmail(e.target.value)}
+    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+    required
+  />
+</div>
+
+<div>
+  <label className="block text-sm font-medium text-slate-300 mb-2">
+    Password
+  </label>
+
+  <input
+    type="password"
+    placeholder="Create a password"
+    value={password}
+    onChange={(e) => setPassword(e.target.value)}
+    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+    required
+  />
+</div>
+
+<div>
+  <label className="block text-sm font-medium text-slate-300 mb-2">
+    Select Role
+  </label>
+
+  <select
+    value={role}
+    onChange={(e) => setRole(e.target.value)}
+    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+  >
+    <option value="receiver">Receiver</option>
+    <option value="creator">Creator</option>
+  </select>
+</div>
         <button
           type="submit"
           disabled={loading}

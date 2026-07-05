@@ -1,11 +1,14 @@
+import os
 from flask import Flask
 from flask_cors import CORS
-from backend.config import Config
-from backend.app.models.database import db
+from config import Config
+from app.models.database import db
 
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     
     # Initialize CORS
     CORS(app, resources={r"/api/*": {"origins": "*"}})
@@ -14,9 +17,9 @@ def create_app(config_class=Config):
     db.init_app(app)
     
     # Register Route Blueprints (from routes folder)
-    from backend.app.routes.auth_routes import auth_bp
-    from backend.app.routes.sharing_routes import sharing_bp
-    from backend.app.routes.logs_routes import logs_bp
+    from app.routes.auth_routes import auth_bp
+    from app.routes.sharing_routes import sharing_bp
+    from app.routes.logs_routes import logs_bp
     
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(sharing_bp, url_prefix="/api/shares")

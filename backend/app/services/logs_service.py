@@ -1,4 +1,4 @@
-from backend.app.models.database import db
+from app.models.database import db
 from datetime import datetime
 from bson import ObjectId
 

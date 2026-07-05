@@ -1,9 +1,11 @@
 import os
 from dotenv import load_dotenv
 
+
 # Load environment variables from .env file
 load_dotenv()
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 class Config:
     """Base configuration class."""
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-in-production")
@@ -13,6 +15,8 @@ class Config:
     # MongoDB configuration
     MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
     MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "cryptoknights")
+
+    UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
     
     # Cryptography
     # AES key should be 32 bytes for AES-256. 

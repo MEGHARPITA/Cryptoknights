@@ -1,6 +1,6 @@
 from flask import request, jsonify
-from backend.app.services.auth_service import token_required, role_required
-from backend.app.services.logs_service import LogsService
+from app.services.auth_service import token_required, role_required
+from app.services.logs_service import LogsService
 
 @token_required
 @role_required(["creator"])

@@ -14,21 +14,32 @@ export default function Login() {
     setError("");
     setLoading(true);
 
-    try {
-      // TODO: Implement login API request
-      // const response = await api.post("/auth/login", { email, password });
-      // localStorage.setItem("token", response.data.token);
-      // localStorage.setItem("user", JSON.stringify(response.data.user));
-      // Redirect based on user role (creator vs receiver)
-      // if (response.data.user.role === 'creator') navigate('/creator');
-      // else navigate('/receiver');
-      console.log("Submit login:", { email, password });
-    } catch (err) {
-      setError(err.response?.data?.message || "Invalid credentials. Please try again.");
-    } finally {
-      setLoading(false);
+   try {
+  const response = await api.post("/auth/login", {
+    email,
+    password,
+  });
+
+  localStorage.setItem("token", response.data.token);
+  localStorage.setItem(
+    "user",
+    JSON.stringify(response.data.user)
+  );
+
+   if (response.data.user.role === "creator") {
+      navigate("/creator");
+    } else {
+      navigate("/receiver");
     }
-  };
+
+  } catch (err) {
+    setError(
+      err.response?.data?.message || "Invalid credentials."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <>
@@ -41,8 +52,35 @@ export default function Login() {
         </div>
       )}
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Email and Password inputs */}
-        {/* TODO: Add input elements */}
+        <div>
+  <label className="block text-sm font-medium text-slate-300 mb-2">
+    Email
+  </label>
+
+  <input
+    type="email"
+    placeholder="Enter your email"
+    value={email}
+    onChange={(e) => setEmail(e.target.value)}
+    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+    required
+  />
+</div>
+
+<div>
+  <label className="block text-sm font-medium text-slate-300 mb-2">
+    Password
+  </label>
+
+  <input
+    type="password"
+    placeholder="Enter your password"
+    value={password}
+    onChange={(e) => setPassword(e.target.value)}
+    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+    required
+  />
+</div>
         <button
           type="submit"
           disabled={loading}

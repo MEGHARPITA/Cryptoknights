@@ -5,7 +5,7 @@ import io
 import os
 
 # Import modules from services package
-from backend.app.services.sharing_service import (
+from app.services.sharing_service import (
     MULT_TABLE, 
     INV_TABLE, 
     SharingService

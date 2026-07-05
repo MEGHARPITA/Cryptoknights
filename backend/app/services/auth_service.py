@@ -3,7 +3,7 @@ import datetime
 import bcrypt
 from functools import wraps
 from flask import request, jsonify, current_app
-from backend.app.models.database import db
+from app.models.database import db
 from bson import ObjectId
 
 # Decorators for route protection (previously in auth/utils.py)
@@ -45,28 +45,93 @@ def role_required(allowed_roles: list):
 
 
 class AuthService:
+
     @staticmethod
     def register(name, email, password, role):
         """
-        Validate input, hash password, and insert user into MongoDB.
+        Register a new user.
         """
-        # TODO: Implement user registration service
-        # 1. Validate role is 'creator' or 'receiver'
-        # 2. Check if user already exists
-        # 3. Hash password using bcrypt
-        # 4. Save user document
-        # 5. Log activity
-        pass
+
+        # Validate role
+        if role not in ["creator", "receiver"]:
+            return {
+                "success": False,
+                "message": "Invalid role."
+            }
+
+        # Check if email already exists
+        existing_user = db.db["users"].find_one({"email": email})
+
+        if existing_user:
+            return {
+                "success": False,
+                "message": "Email already registered."
+            }
+
+        # Hash password
+        hashed_password = bcrypt.hashpw(
+            password.encode("utf-8"),
+            bcrypt.gensalt()
+        ).decode("utf-8")
+
+        # Create user document
+        user = {
+            "name": name,
+            "email": email,
+            "password": hashed_password,
+            "role": role,
+            "createdAt": datetime.datetime.utcnow()
+        }
+
+        # Insert user
+        result = db.db["users"].insert_one(user)
+
+        return {
+            "success": True,
+            "message": "Registration successful.",
+            "userId": str(result.inserted_id)
+        }
+
 
     @staticmethod
     def login(email, password):
-        """
-        Authenticate email/password, issue JWT token.
-        """
-        # TODO: Implement user login service
-        # 1. Find user by email
-        # 2. Compare password with hash
-        # 3. Generate token using jwt.encode
-        # 4. Log activity
-        # 5. Return dict with token and user details
-        pass
+
+        user = db.db["users"].find_one({
+            "email": email
+        })
+
+        if not user:
+            return {
+                "success": False,
+                "message": "Invalid email or password."
+            }
+
+        if not bcrypt.checkpw(
+            password.encode("utf-8"),
+            user["password"].encode("utf-8")
+        ):
+            return {
+                "success": False,
+                "message": "Invalid email or password."
+            }
+
+        token = jwt.encode(
+            {
+                "userId": str(user["_id"]),
+                "role": user["role"],
+                "exp": datetime.datetime.utcnow() + datetime.timedelta(days=7)
+            },
+            current_app.config["JWT_SECRET"],
+            algorithm="HS256"
+        )
+
+        return {
+            "success": True,
+            "token": token,
+            "user": {
+                "id": str(user["_id"]),
+                "name": user["name"],
+                "email": user["email"],
+                "role": user["role"]
+            }
+        }
